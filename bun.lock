@@ -1,0 +1,109 @@
+import React from 'react';
+import { Save, Eye, FileDown, Send, RotateCcw, Loader2 } from 'lucide-react';
+
+interface ActionBarProps {
+  onSaveDraft: () => void;
+  onPreview: () => void;
+  onGeneratePDF: () => void;
+  onSubmitEmail: () => void;
+  onNewOS: () => void;
+  isGeneratingPDF: boolean;
+  isSubmittingEmail: boolean;
+}
+
+export const ActionBar: React.FC<ActionBarProps> = ({
+  onSaveDraft,
+  onPreview,
+  onGeneratePDF,
+  onSubmitEmail,
+  onNewOS,
+  isGeneratingPDF,
+  isSubmittingEmail,
+}) => {
+  const isBusy = isGeneratingPDF || isSubmittingEmail;
+
+  return (
+    <div className="sticky bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#cfd8e3] shadow-lg py-3.5 px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        {/* Left Side: New OS & Draft */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onNewOS}
+            disabled={isBusy}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 border border-slate-300 transition-all cursor-pointer disabled:opacity-50"
+            title="Limpar formulário e iniciar nova Ordem de Serviço"
+          >
+            <RotateCcw className="w-4 h-4 text-slate-600" />
+            <span className="hidden sm:inline">Nova O.S.</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onSaveDraft}
+            disabled={isBusy}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-[#083f76] bg-[#eaf3fb] hover:bg-blue-100 border border-blue-200 transition-all cursor-pointer disabled:opacity-50"
+            title="Salvar rascunho dos dados localmente"
+          >
+            <Save className="w-4 h-4 text-[#0b5cab]" />
+            <span>Salvar Rascunho</span>
+          </button>
+        </div>
+
+        {/* Right Side: Preview, Generate PDF, Send Email */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Visualizar */}
+          <button
+            type="button"
+            onClick={onPreview}
+            disabled={isBusy}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-[#cfd8e3] shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+          >
+            <Eye className="w-4 h-4 text-[#0b5cab]" />
+            <span>Visualizar</span>
+          </button>
+
+          {/* Gerar PDF */}
+          <button
+            type="button"
+            onClick={onGeneratePDF}
+            disabled={isBusy}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-[#083f76] bg-amber-300 hover:bg-amber-400 active:bg-amber-500 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+          >
+            {isGeneratingPDF ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-[#083f76]" />
+                <span>Gerando PDF...</span>
+              </>
+            ) : (
+              <>
+                <FileDown className="w-4 h-4 text-[#083f76]" />
+                <span>Gerar PDF</span>
+              </>
+            )}
+          </button>
+
+          {/* Enviar por E-mail */}
+          <button
+            type="button"
+            onClick={onSubmitEmail}
+            disabled={isBusy}
+            className="flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-bold text-white bg-[#0b5cab] hover:bg-[#083f76] active:bg-[#062d54] shadow-md transition-all cursor-pointer disabled:opacity-50"
+          >
+            {isSubmittingEmail ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-white" />
+                <span>Enviando O.S...</span>
+              </>
+            ) : (
+              <>
+                <Send className="w-4 h-4 text-white" />
+                <span>Enviar por E-mail</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

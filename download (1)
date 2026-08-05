@@ -1,0 +1,220 @@
+import React, { useRef, useState } from 'react';
+import { OSFormData, AttachmentFile } from '../types/os';
+import { formatFileSize } from '../utils/validation';
+import {
+  Paperclip,
+  UploadCloud,
+  File,
+  FileText,
+  FileSpreadsheet,
+  Image as ImageIcon,
+  Archive,
+  Trash2,
+  AlertCircle,
+} from 'lucide-react';
+
+interface FormSection5Props {
+  formData: OSFormData;
+  onAddAttachments: (files: FileList | File[]) => void;
+  onRemoveAttachment: (id: string) => void;
+  maxFiles?: number;
+  maxSizeMB?: number;
+}
+
+export const FormSection5: React.FC<FormSection5Props> = ({
+  formData,
+  onAddAttachments,
+  onRemoveAttachment,
+  maxFiles = 5,
+  maxSizeMB = 25,
+}) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const attachments = formData.attachments || [];
+  const currentCount = attachments.length;
+
+  const allowedTypesStr = 'PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, JPG, PNG, WEBP, DWG, DXF, ZIP';
+
+  const getFileIcon = (type: string, ext: string) => {
+    const e = ext.toLowerCase();
+    if (['jpg', 'jpeg', 'png', 'webp'].includes(e) || type.startsWith('image/')) {
+      return <ImageIcon className="w-5 h-5 text-purple-600" />;
+    }
+    if (['pdf'].includes(e) || type.includes('pdf')) {
+      return <FileText className="w-5 h-5 text-red-600" />;
+    }
+    if (['xls', 'xlsx', 'csv'].includes(e) || type.includes('sheet') || type.includes('excel')) {
+      return <FileSpreadsheet className="w-5 h-5 text-emerald-600" />;
+    }
+    if (['zip', 'rar', '7z'].includes(e)) {
+      return <Archive className="w-5 h-5 text-amber-600" />;
+    }
+    return <File className="w-5 h-5 text-blue-600" />;
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    setUploadError(null);
+
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      processSelectedFiles(e.dataTransfer.files);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUploadError(null);
+    if (e.target.files && e.target.files.length > 0) {
+      processSelectedFiles(e.target.files);
+    }
+  };
+
+  const processSelectedFiles = (fileList: FileList) => {
+    if (currentCount + fileList.length > maxFiles) {
+      setUploadError(`Você pode anexar no máximo ${maxFiles} arquivos. Já existem ${currentCount} selecionados.`);
+      return;
+    }
+
+    const validFiles: File[] = [];
+    const maxSizeBytes = maxSizeMB * 1024 * 1024;
+
+    for (let i = 0; i < fileList.length; i++) {
+      const file = fileList[i];
+      if (file.size > maxSizeBytes) {
+        setUploadError(`O arquivo "${file.name}" excede o tamanho máximo permitido de ${maxSizeMB}MB.`);
+        return;
+      }
+      validFiles.push(file);
+    }
+
+    if (validFiles.length > 0) {
+      onAddAttachments(validFiles);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  return (
+    <section className="bg-white rounded-xl border border-[#cfd8e3] shadow-xs overflow-hidden mb-6 transition-all hover:border-[#0b5cab]/40">
+      <div className="bg-gradient-to-r from-[#eaf3fb] to-white border-b border-[#cfd8e3] px-5 py-3.5 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="w-7 h-7 rounded-lg bg-[#0b5cab] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            5
+          </span>
+          <h2 className="text-base font-bold text-[#083f76] tracking-tight">
+            Anexos para a Elaboração do Projeto
+          </h2>
+        </div>
+        <span className="text-xs font-bold px-2.5 py-1 bg-white text-[#0b5cab] border border-blue-200 rounded-full">
+          {currentCount} / {maxFiles} arquivos
+        </span>
+      </div>
+
+      <div className="p-5 sm:p-6 space-y-4">
+        {/* Upload dropzone area */}
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={() => currentCount < maxFiles && fileInputRef.current?.click()}
+          className={`border-2 border-dashed rounded-xl p-6 sm:p-8 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-3 ${
+            isDragging
+              ? 'border-[#0b5cab] bg-[#eaf3fb]/80 scale-[1.005]'
+              : currentCount >= maxFiles
+              ? 'border-slate-200 bg-slate-50 cursor-not-allowed opacity-60'
+              : 'border-[#cfd8e3] hover:border-[#0b5cab] bg-slate-50/50 hover:bg-blue-50/30'
+          }`}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            disabled={currentCount >= maxFiles}
+            onChange={handleFileChange}
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.dwg,.dxf,.zip"
+            className="hidden"
+          />
+
+          <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-[#0b5cab] shadow-xs">
+            <UploadCloud className="w-6 h-6" />
+          </div>
+
+          <div>
+            <p className="text-sm font-bold text-[#083f76]">
+              {currentCount >= maxFiles
+                ? 'Limite máximo de 5 arquivos atingido'
+                : 'Arraste e solte seus arquivos aqui ou clique para buscar'}
+            </p>
+            <p className="text-xs text-slate-500 mt-1 max-w-lg mx-auto">
+              Tipos permitidos: {allowedTypesStr} (Máximo {maxSizeMB}MB por arquivo).
+            </p>
+          </div>
+        </div>
+
+        {uploadError && (
+          <div className="flex items-center gap-2 text-xs font-medium text-[#b42318] bg-red-50 p-3 rounded-lg border border-red-200">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{uploadError}</span>
+          </div>
+        )}
+
+        {/* List of attached files */}
+        {attachments.length > 0 && (
+          <div className="space-y-2 pt-2">
+            <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
+              <Paperclip className="w-3.5 h-3.5 text-[#0b5cab]" />
+              Arquivos selecionados ({attachments.length}):
+            </h3>
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden bg-white">
+              {attachments.map((att: AttachmentFile) => (
+                <div
+                  key={att.id}
+                  className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 rounded-lg bg-slate-100 shrink-0">
+                      {getFileIcon(att.type, att.extension)}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 truncate" title={att.name}>
+                        {att.name}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {att.extension.toUpperCase()} • {att.formattedSize}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onRemoveAttachment(att.id)}
+                    className="p-1.5 text-slate-400 hover:text-[#b42318] hover:bg-red-50 rounded-md transition-colors cursor-pointer shrink-0"
+                    title="Remover arquivo"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
